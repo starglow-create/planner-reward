@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手账积分兑换小屋</title>
+    <style>
+        /* 全局样式 - 小清新基础设定 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Ma Shan Zheng", "Microsoft YaHei", cursive; /* 手写风格字体 */
+        }
+
+        body {
+            background-color: #f9f7f3; /* 米白色底，模拟手账本纸张 */
+            color: #5a4b40; /* 暖棕色文字，贴近手写笔颜色 */
+            line-height: 1.8;
+            background-image: 
+                linear-gradient(90deg, rgba(220,220,220,0.1) 1px, transparent 1px),
+                linear-gradient(rgba(220,220,220,0.1) 1px, transparent 1px); /* 纸张纹理 */
+            background-size: 20px 20px;
+        }
+
+        /* 顶部导航 - 手账胶带风格 */
+        .nav-bar {
+            background: linear-gradient(120deg, #e8f4f8, #fdf2f8); /* 渐变马卡龙色 */
+            padding: 15px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border-bottom: 3px solid #f0e6d2; /* 模拟胶带边缘 */
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .logo {
+            font-size: 24px;
+            color: #9f7aea; /* 淡紫色logo */
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background-color: #fef7fb;
+            border-radius: 50%;
+            border: 2px dashed #9f7aea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-item {
+            font-size: 18px;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .nav-item.active {
+            background-color: #fef7fb;
+            color: #9f7aea;
+            border: 1px solid #e9d8fd;
+        }
+
+        .nav-item:hover {
+            color: #9f7aea;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+            display: none; /* 默认隐藏，通过JS切换显示 */
+        }
+
+        .container.active {
+            display: block;
+        }
+
+        /* 1. 我的手账模块 */
+        .notebook-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .notebook-title {
+            font-size: 28px;
+            color: #9f7aea;
+            border-left: 4px solid #f687b3;
+            padding-left: 15px;
+        }
+
+        .add-note-btn {
+            background-color: #fef7fb;
+            border: 2px dashed #9f7aea;
+            color: #9f7aea;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .add-note-btn:hover {
+            background-color: #fcf1f7;
+            transform: scale(1.05);
+        }
+
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .note-card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-top: 5px solid #f687b3; /* 模拟手账贴纸角标 */
+            transform: rotate(-1deg); /* 轻微旋转，模拟手写卡片 */
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .note-card:nth-child(even) {
+            transform: rotate(1deg);
+            border-top-color: #63b3ed;
+        }
+
+        .note-card:hover {
+            transform: rotate(0deg) scale(1.02);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+        }
+
+        /* 新增：笔记操作按钮样式 */
+        .note-actions {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .note-action-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            opacity: 0.7;
+            transition: all 0.3s;
+        }
+
+        .note-action-btn:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .edit-btn {
+            background-color: #e8f4f8;
+            color: #63b3ed;
+        }
+
+        .delete-btn {
+            background-color: #fef2f2;
+            color: #f87171;
+        }
+
+        .note-date {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .note-points {
+            color: #f687b3;
+            font-weight: bold;
+        }
+
+        .note-content {
+            font-size: 16px;
+            line-height: 1.8;
+            min-height: 120px;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+        }
+
+        .note-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .note-tag {
+            background-color: #e8f4f8;
+            color: #63b3ed;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        /* 2. 积分中心模块 */
+        .points-card {
+            background-color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid #f0e6d2; /* 模拟手账本边框 */
+        }
+
+        .points-info {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        .points-info h2 {
+            font-size: 22px;
+            color: #5a4b40;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .points-info h2::before {
+            content: "✏️";
+            font-size: 24px;
+        }
+
+        .points-amount {
+            font-size: 48px;
+            font-weight: bold;
+            color: #9f7aea;
+            margin-bottom: 10px;
+        }
+
+        .points-desc {
+            color: #94a3b8;
+            font-size: 16px;
+        }
+
+        .points-rules {
+            flex: 1;
+            min-width: 280px;
+            background-color: #fef7fb;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .points-rules h3 {
+            color: #f687b3;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .rules-list {
+            list-style-type: "📌 ";
+            padding-left: 20px;
+        }
+
+        .rules-list li {
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        /* 3. 兑换商城模块 */
+        .mall-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .mall-title {
+            font-size: 28px;
+            color: #9f7aea;
+            border-left: 4px solid #63b3ed;
+            padding-left: 15px;
+        }
+
+        .filter-btn {
+            background-color: #e8f4f8;
+            border: none;
+            color: #63b3ed;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .filter-btn.active {
+            background-color: #63b3ed;
+            color: white;
+        }
+
+        .goods-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+        }
+
+        .goods-card {
+            background-color: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            border-bottom: 3px solid #63b3ed;
+        }
+
+        .goods-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+        .goods-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-bottom: 2px dashed #f0e6d2; /* 模拟胶带分隔 */
+        }
+
+        .goods-info {
+            padding: 20px;
+        }
+
+        .goods-name {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #5a4b40;
+            font-weight: bold;
+        }
+
+        .goods-desc {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 15px;
+            min-height: 40px;
+        }
+
+        .goods-points {
+            color: #f687b3;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .exchange-btn {
+            width: 100%;
+            background-color: #9f7aea;
+            color: white;
+            border: none;
+            padding: 10px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .exchange-btn:hover {
+            background-color: #805ad5;
+        }
+
+        .exchange-btn.disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        /* 弹窗样式 - 手账风格 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border: 3px solid #f0e6d2;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            color: #9f7aea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .modal-input {
+            padding: 12px 15px;
+            border: 2px solid #e8f4f8;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            color: #5a4b40;
+        }
+
+        .modal-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .modal-btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .confirm-btn {
+            background-color: #9f7aea;
+            color: white;
+        }
+
+        .cancel-btn {
+            background-color: #e2e8f0;
+            color: #5a4b40;
+        }
+
+        /* 新增：删除确认弹窗样式 */
+        .delete-confirm {
+            text-align: center;
+            font-size: 18px;
+            line-height: 2;
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 768px) {
+            .nav-menu {
+                gap: 15px;
+            }
+            
+            .nav-item {
+                font-size: 16px;
+            }
+            
+            .points-amount {
+                font-size: 36px;
+            }
+            
+            .notes-grid, .goods-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .note-card {
+                transform: rotate(0deg);
+            }
+            
+            .note-card:nth-child(even) {
+                transform: rotate(0deg);
+            }
+        }
+    </style>
+    <!-- 引入手写风格字体 -->
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="nav-bar">
+        <div class="nav-container">
+            <div class="logo">
+                <div class="logo-icon">📒</div>
+                手账积分兑换小屋
+            </div>
+            <div class="nav-menu">
+                <div class="nav-item active" onclick="switchTab('notebook')">我的手账</div>
+                <div class="nav-item" onclick="switchTab('points')">积分中心</div>
+                <div class="nav-item" onclick="switchTab('mall')">兑换商城</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. 我的手账模块 -->
+    <div class="container active" id="notebook">
+        <div class="notebook-header">
+            <h2 class="notebook-title">我的手账笔记</h2>
+            <button class="add-note-btn" onclick="openAddNoteModal()">+ 新增手账笔记</button>
+        </div>
+        <div class="notes-grid" id="notesList">
+            <!-- 手账笔记会通过JS动态生成 -->
+        </div>
+    </div>
+
+    <!-- 2. 积分中心模块 -->
+    <div class="container" id="points">
+        <div class="points-card">
+            <div class="points-info">
+                <h2>我的手账积分</h2>
+                <div class="points-amount" id="userPoints">280</div>
+                <div class="points-desc">每写1篇手账笔记可获得20积分，积分可兑换手账周边哦～</div>
+            </div>
+            <div class="points-rules">
+                <h3>积分获取规则 📝</h3>
+                <ul class="rules-list">
+                    <li>新增手账笔记：+20积分/篇</li>
+                    <li>连续3天写笔记：额外+10积分</li>
+                    <li>笔记被精选：+50积分/篇</li>
+                    <li>每日签到：+5积分/天</li>
+                </ul>
+            </div>
+        </div>
+        <div class="points-record">
+            <h3 style="color: #63b3ed; margin-bottom: 15px;">积分明细</h3>
+            <div id="pointsRecordList" style="background-color: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+                <!-- 积分明细会通过JS动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 兑换商城模块 -->
+    <div class="container" id="mall">
+        <div class="mall-header">
+            <h2 class="mall-title">手账周边兑换</h2>
+            <div class="filter-group">
+                <button class="filter-btn active" onclick="filterGoods('all')">全部</button>
+                <button class="filter-btn" onclick="filterGoods('stationery')">文具</button>
+                <button class="filter-btn" onclick="filterGoods('stickers')">贴纸胶带</button>
+                <button class="filter-btn" onclick="filterGoods('notebook')">手账本</button>
+            </div>
+        </div>
+        <div class="goods-grid" id="goodsList">
+            <!-- 兑换商品会通过JS动态生成 -->
+        </div>
+    </div>
+
+    <!-- 新增/编辑手账弹窗 -->
+    <div class="modal" id="noteModal">
+        <div class="modal-content">
+            <h3 class="modal-title" id="noteModalTitle">✍️ 写一篇手账笔记</h3>
+            <form class="modal-form">
+                <input type="text" class="modal-input" id="noteTitle" placeholder="笔记标题（比如：今日小确幸）">
+                <textarea class="modal-input modal-textarea" id="noteContent" placeholder="写下你的心情、日常或小感悟吧～"></textarea>
+                <input type="text" class="modal-input" id="noteTags" placeholder="标签（用逗号分隔，比如：美食,日常,开心）">
+                <input type="hidden" id="editNoteId"> <!-- 存储编辑笔记的ID -->
+                <div class="modal-btn-group">
+                    <button type="button" class="modal-btn cancel-btn" onclick="closeModal('noteModal')">取消</button>
+                    <button type="button" class="modal-btn confirm-btn" id="noteModalBtn" onclick="saveNote()">保存笔记</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div class="modal" id="deleteConfirmModal">
+        <div class="modal-content">
+            <h3 class="modal-title">⚠️ 删除确认</h3>
+            <div class="delete-confirm">
+                <p>删除该笔记将扣除对应20积分</p>
+                <p>确定要删除吗？</p>
+            </div>
+            <input type="hidden" id="deleteNoteId">
+            <div class="modal-btn-group">
+                <button type="button" class="modal-btn cancel-btn" onclick="closeModal('deleteConfirmModal')">取消</button>
+                <button type="button" class="modal-btn confirm-btn" style="background-color: #f87171;" onclick="confirmDeleteNote()">确定删除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通用提示弹窗 -->
+    <div class="modal" id="tipsModal">
+        <div class="modal-content">
+            <h3 class="modal-title" id="tipsTitle">提示</h3>
+            <p id="tipsMessage" style="font-size: 18px; line-height: 1.8; text-align: center; margin-bottom: 20px;"></p>
+            <button class="modal-btn confirm-btn" style="width: 100%;" onclick="closeModal('tipsModal')">确定</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局数据
+        let notesData = [
+            {
+                id: 1,
+                title: "春日野餐记",
+                content: "今天和小姐妹去公园野餐啦～阳光好好，风也温柔，带了自己做的三明治和水果，拍了好多好看的照片。生活中的小美好，值得被记录下来✨",
+                tags: "野餐,春日,开心",
+                date: "2026-01-10",
+                points: 20
+            },
+            {
+                id: 2,
+                title: "新入手账胶带",
+                content: "终于买到了心心念念的盐系胶带，配色太温柔了！晚上迫不及待贴了几页，手账瞬间变得超好看～果然美好的小东西能治愈一切不开心😌",
+                tags: "手账,胶带,治愈",
+                date: "2026-01-12",
+                points: 20
+            }
+        ];
+
+        const goodsData = [
+            {
+                id: 1,
+                name: "盐系和纸胶带套装",
+                desc: "10卷装ins风盐系胶带，莫兰迪色系，适合拼贴装饰",
+                points: 150,
+                category: "stickers",
+                img: "https://picsum.photos/seed/tape1/400/300"
+            },
+            {
+                id: 2,
+                name: "网格手账本",
+                desc: "A5尺寸网格手账本，加厚纸张，可平摊书写不硌手",
+                points: 200,
+                category: "notebook",
+                img: "https://picsum.photos/seed/notebook1/400/300"
+            },
+            {
+                id: 3,
+                name: "彩色手账笔套装",
+                desc: "12色莫兰迪色系手账笔，速干不晕染，书写顺滑",
+                points: 180,
+                category: "stationery",
+                img: "https://picsum.photos/seed/pen1/400/300"
+            },
+            {
+                id: 4,
+                name: "可爱贴纸包",
+                desc: "100张不重复可爱贴纸，防水材质，手账装饰必备",
+                points: 100,
+                category: "stickers",
+                img: "https://picsum.photos/seed/sticker1/400/300"
+            },
+            {
+                id: 5,
+                name: "金属书签",
+                desc: "文艺风金属书签，镂空设计，多种图案可选",
+                points: 80,
+                category: "stationery",
+                img: "https://picsum.photos/seed/bookmark1/400/300"
+            },
+            {
+                id: 6,
+                name: "皮质手账收纳包",
+                desc: "便携皮质收纳包，可装手账工具，防水耐磨",
+                points: 250,
+                category: "notebook",
+                img: "https://picsum.photos/seed/bag1/400/300"
+            }
+        ];
+
+        let pointsRecord = [
+            { desc: "新增手账笔记《春日野餐记》", points: "+20", date: "2026-01-10" },
+            { desc: "新增手账笔记《新入手账胶带》", points: "+20", date: "2026-01-12" },
+            { desc: "每日签到", points: "+5", date: "2026-01-13" }
+        ];
+
+        // 页面加载初始化
+        window.onload = function() {
+            renderNotes();
+            renderPointsRecord();
+            renderGoodsList('all');
+        };
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 切换导航样式
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 切换内容区域
+            document.querySelectorAll('.container').forEach(container => {
+                container.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // 渲染手账笔记
+        function renderNotes() {
+            const notesList = document.getElementById('notesList');
+            notesList.innerHTML = '';
+            
+            if (notesData.length === 0) {
+                notesList.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 50px; color: #94a3b8;">还没有手账笔记哦，快去写第一篇吧～</div>';
+                return;
+            }
+            
+            notesData.forEach(note => {
+                const tags = note.tags.split(',').map(tag => `<span class="note-tag">${tag.trim()}</span>`).join('');
+                
+                const noteCard = document.createElement('div');
+                noteCard.className = 'note-card';
+                // 新增：添加编辑和删除按钮
+                noteCard.innerHTML = `
+                    <div class="note-actions">
+                        <button class="note-action-btn edit-btn" onclick="openEditNoteModal(${note.id})">✏️</button>
+                        <button class="note-action-btn delete-btn" onclick="openDeleteConfirmModal(${note.id})">🗑️</button>
+                    </div>
+                    <div class="note-date">
+                        <span>${note.date}</span>
+                        <span class="note-points">+${note.points}积分</span>
+                    </div>
+                    <h3 style="font-size: 20px; margin-bottom: 10px; color: #9f7aea;">${note.title}</h3>
+                    <div class="note-content">${note.content}</div>
+                    <div class="note-tags">${tags}</div>
+                `;
+                
+                notesList.appendChild(noteCard);
+            });
+        }
+
+        // 打开新增手账弹窗
+        function openAddNoteModal() {
+            document.getElementById('noteModalTitle').textContent = '✍️ 写一篇手账笔记';
+            document.getElementById('noteModalBtn').textContent = '保存笔记';
+            document.getElementById('editNoteId').value = '';
+            // 清空输入框
+            document.getElementById('noteTitle').value = '';
+            document.getElementById('noteContent').value = '';
+            document.getElementById('noteTags').value = '';
+            document.getElementById('noteModal').style.display = 'flex';
+        }
+
+        // 新增：打开编辑手账弹窗
+        function openEditNoteModal(noteId) {
+            const note = notesData.find(item => item.id === noteId);
+            if (!note) return;
+            
+            document.getElementById('noteModalTitle').textContent = '✏️ 编辑手账笔记';
+            document.getElementById('noteModalBtn').textContent = '更新笔记';
+            document.getElementById('editNoteId').value = noteId;
+            // 填充原有数据
+            document.getElementById('noteTitle').value = note.title;
+            document.getElementById('noteContent').value = note.content;
+            document.getElementById('noteTags').value = note.tags;
+            document.getElementById('noteModal').style.display = 'flex';
+        }
+
+        // 新增：打开删除确认弹窗
+        function openDeleteConfirmModal(noteId) {
+            document.getElementById('deleteNoteId').value = noteId;
+            document.getElementById('deleteConfirmModal').style.display = 'flex';
+        }
+
+        // 关闭弹窗
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // 新增/编辑笔记保存
+        function saveNote() {
+            const title = document.getElementById('noteTitle').value.trim();
+            const content = document.getElementById('noteContent').value.trim();
+            const tags = document.getElementById('noteTags').value.trim();
+            const editId = document.getElementById('editNoteId').value;
+            
+            if (!title || !content) {
+                showTipsModal('提示', '标题和内容不能为空哦～');
+                return;
+            }
+
+            // 编辑模式
+            if (editId) {
+                const index = notesData.findIndex(item => item.id == editId);
+                if (index === -1) return;
+                
+                notesData[index] = {
+                    ...notesData[index],
+                    title: title,
+                    content: content,
+                    tags: tags || '日常'
+                };
+                renderNotes();
+                closeModal('noteModal');
+                showTipsModal('✅ 编辑成功', '你的手账笔记已经更新啦～');
+            } 
+            // 新增模式
+            else {
+                // 生成今日日期
+                const today = new Date();
+                const dateStr = today.getFullYear() + '-' + 
+                               String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                               String(today.getDate()).padStart(2, '0');
+                
+                // 添加新笔记
+                const newNote = {
+                    id: notesData.length > 0 ? Math.max(...notesData.map(item => item.id)) + 1 : 1,
+                    title: title,
+                    content: content,
+                    tags: tags || '日常',
+                    date: dateStr,
+                    points: 20
+                };
+                
+                notesData.unshift(newNote); // 新增笔记放在最前面
+                
+                // 更新积分
+                updatePoints(20, `新增手账笔记《${title}》`);
+                
+                // 重新渲染
+                renderNotes();
+                renderPointsRecord();
+                
+                // 关闭弹窗并提示
+                closeModal('noteModal');
+                showTipsModal('🎉 笔记保存成功', '恭喜你获得20积分，继续记录美好生活吧～');
+            }
+        }
+
+        // 新增：确认删除笔记
+        function confirmDeleteNote() {
+            const deleteId = document.getElementById('deleteNoteId').value;
+            const index = notesData.findIndex(item => item.id == deleteId);
+            if (index === -1) return;
+
+            const noteTitle = notesData[index].title;
+            // 删除笔记
+            notesData.splice(index, 1);
+            // 扣除积分
+            updatePoints(-20, `删除手账笔记《${noteTitle}》`);
+            // 重新渲染
+            renderNotes();
+            renderPointsRecord();
+            // 关闭弹窗并提示
+            closeModal('deleteConfirmModal');
+            showTipsModal('❌ 删除成功', `笔记《${noteTitle}》已删除，扣除20积分`);
+        }
+
+        // 更新积分（支持加分和扣分）
+        function updatePoints(points, desc) {
+            const pointsElement = document.getElementById('userPoints');
+            let currentPoints = parseInt(pointsElement.textContent);
+            currentPoints += points;
+            // 积分不能为负数
+            currentPoints = Math.max(0, currentPoints);
+            pointsElement.textContent = currentPoints;
+            
+            // 添加积分记录
+            const today = new Date();
+            const dateStr = today.getFullYear() + '-' + 
+                           String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(today.getDate()).padStart(2, '0');
+            
+            pointsRecord.unshift({
+                desc: desc,
+                points: points > 0 ? `+${points}` : `${points}`,
+                date: dateStr
+            });
+        }
+
+        // 渲染积分明细
+        function renderPointsRecord() {
+            const recordList = document.getElementById('pointsRecordList');
+            recordList.innerHTML = '';
+            
+            if (pointsRecord.length === 0) {
+                recordList.innerHTML = '<div style="text-align: center; padding: 20px; color: #94a3b8;">暂无积分记录</div>';
+                return;
+            }
+            
+            pointsRecord.forEach(record => {
+                const recordItem = document.createElement('div');
+                recordItem.style.display = 'flex';
+                recordItem.style.justifyContent = 'space-between';
+                recordItem.style.padding = '10px 0';
+                recordItem.style.borderBottom = '1px dashed #e8f4f8';
+                
+                recordItem.innerHTML = `
+                    <div style="flex: 2;">${record.desc}</div>
+                    <div style="flex: 1; text-align: center; color: ${record.points.startsWith('+') ? '#f687b3' : '#f87171'}; font-weight: bold;">${record.points}</div>
+                    <div style="flex: 1; text-align: right; color: #94a3b8;">${record.date}</div>
+                `;
+                
+                recordList.appendChild(recordItem);
+            });
+        }
+
+        // 筛选商品
+        function filterGoods(category) {
+            // 切换筛选按钮样式
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 渲染对应分类商品
+            renderGoodsList(category);
+        }
+
+        // 渲染商品列表
+        function renderGoodsList(category) {
+            const goodsList = document.getElementById('goodsList');
+            goodsList.innerHTML = '';
+            
+            const userPoints = parseInt(document.getElementById('userPoints').textContent);
+            let filteredGoods = goodsData;
+            
+            if (category !== 'all') {
+                filteredGoods = goodsData.filter(good => good.category === category);
+            }
+            
+            if (filteredGoods.length === 0) {
+                goodsList.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 50px; color: #94a3b8;">暂无该分类商品哦～</div>';
+                return;
+            }
+            
+            filteredGoods.forEach(good => {
+                const isDisabled = good.points > userPoints;
+                
+                const goodsCard = document.createElement('div');
+                goodsCard.className = 'goods-card';
+                goodsCard.innerHTML = `
+                    <img src="${good.img}" alt="${good.name}" class="goods-img">
+                    <div class="goods-info">
+                        <h3 class="goods-name">${good.name}</h3>
+                        <p class="goods-desc">${good.desc}</p>
+                        <div class="goods-points">
+                            <span>所需积分：${good.points}分</span>
+                            <span>剩余：${Math.floor(Math.random() * 50) + 10}件</span>
+                        </div>
+                        <button class="exchange-btn ${isDisabled ? 'disabled' : ''}" 
+                                onclick="${isDisabled ? 'showLackPointsModal(' + good.points + ')' : 'exchangeGoods(' + good.id + ',' + good.points + ',\'' + good.name + '\')'}">
+                            ${isDisabled ? '积分不足' : '立即兑换'}
+                        </button>
+                    </div>
+                `;
+                
+                goodsList.appendChild(goodsCard);
+            });
+        }
+
+        // 积分不足提示
+        function showLackPointsModal(needPoints) {
+            const currentPoints = parseInt(document.getElementById('userPoints').textContent);
+            showTipsModal('😯 积分不足', `兑换该商品需要${needPoints}分，你当前有${currentPoints}分，继续写手账赚积分吧～`);
+        }
+
+        // 兑换商品
+        function exchangeGoods(goodId, points, goodName) {
+            // 扣除积分
+            const pointsElement = document.getElementById('userPoints');
+            let currentPoints = parseInt(pointsElement.textContent);
+            currentPoints -= points;
+            pointsElement.textContent = currentPoints;
+            
+            // 添加积分记录
+            const today = new Date();
+            const dateStr = today.getFullYear() + '-' + 
+                           String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                           String(today.getDate()).padStart(2, '0');
+            
+            pointsRecord.unshift({
+                desc: `兑换${goodName}`,
+                points: `-${points}`,
+                date: dateStr
+            });
+            
+            // 重新渲染
+            renderPointsRecord();
+            renderGoodsList('all'); // 重新渲染商品列表，更新按钮状态
+            
+            // 提示兑换成功
+            showTipsModal('🎁 兑换成功', `恭喜你成功兑换${goodName}！我们会尽快为你发货～`);
+        }
+
+        // 通用提示弹窗
+        function showTipsModal(title, message) {
+            document.getElementById('tipsTitle').textContent = title;
+            document.getElementById('tipsMessage').textContent = message;
+            document.getElementById('tipsModal').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
